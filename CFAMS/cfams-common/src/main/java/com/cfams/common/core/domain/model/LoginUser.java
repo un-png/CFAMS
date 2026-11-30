@@ -16,6 +16,11 @@ public class LoginUser implements UserDetails
 {
     private static final long serialVersionUID = 1L;
 
+    /** 服务端登录来源：PC或APP；旧会话为空，必须重新登录。 */
+    @lombok.Getter
+    @lombok.Setter
+    private String clientType;
+
     /**
      * 用户ID
      */

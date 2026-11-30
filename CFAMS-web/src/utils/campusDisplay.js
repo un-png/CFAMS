@@ -10,7 +10,7 @@ const families = { labels: 'assets', borrowRecords: 'borrow', repairVerify: 'rep
 export const family = key => families[key] || key
 
 const choices = {
-  personType: [['1', '学生'], ['2', '教职工']],
+  personType: [['1', '学生'], ['2', '教职工'], ['3', '维修人员']],
   locationType: [['1', '校区'], ['2', '楼栋'], ['3', '楼层'], ['4', '房间'], ['5', '其他']],
   disposeType: [['1', '报废'], ['2', '丢失注销']],
   bindingState: [['UNBOUND', '未绑定'], ['BOUND', '已绑定'], ['DISABLED', '已停用']],

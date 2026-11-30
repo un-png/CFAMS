@@ -1,14 +1,16 @@
 # CFAMS
 
+PC/App账号共用sys_user，但登录会话按服务端`clientType=PC/APP`隔离。PC登录需`campus:pc:login`，App需`campus:app:login`及有效校园绑定；人员类型不自动授权。原会话需要重新登录。执行`CFAMS/sql/09_双端准入与角色.sql`及`10_App普通业务权限.sql`后，在用户管理分配“App普通用户”“App维修执行人员”或“PC资产管理员”角色；脚本不自动修改已有用户角色。App普通业务和任务执行权限分别控制页面与接口，当前超级管理员保留PC入口。
+
 基于微信小程序的校园固定资产管理系统。
 
 ## 仓库结构
 
 - `CFAMS/`：Spring Boot 后端，使用 JDK 21。
 - `CFAMS-web/`：Vue 3 管理端。
-- 小程序将在后续开发时添加。
+- `CFAMS-app/`：UniApp + Vue 3 移动端，包含微信小程序及 H5 构建入口。
 
-已完成若依基础框架裁剪、33张数据库表初始化、PC页面与真实业务接口对接。校园接口包含74个HTTP操作（含业务选项接口）；小程序业务入口未开发。基于若依开发，保留各子目录的许可证及原作者说明。
+已完成若依基础框架裁剪、33张数据库表初始化、PC页面与真实业务接口对接。移动端包含校园身份绑定、资产查询扫码、借还申请、报修、维修任务、盘点任务和个人消息，使用同一后端和业务表。基于若依开发，保留各子目录的许可证及原作者说明。构建通过与真实微信、OSS、业务联调是不同验收项，详见本轮开发交付记录。
 
 后端父工程的 Maven 坐标为 `com.cfams:cfams`，Java 基础包统一为 `com.cfams`：
 
@@ -17,7 +19,7 @@ CFAMS/
 ├── cfams-admin/       统一启动入口及系统管理接口
 ├── cfams-common/      公共模型与工具
 ├── cfams-framework/   认证、权限及基础配置
-├── cfams-system/      若依系统服务与Mapper
+├── cfams-system/      若依系统用户、角色、配置等基础服务
 ├── cfams-pc/          PC管理端业务
 └── cfams-app/         微信小程序业务
 ```
@@ -38,22 +40,22 @@ cfams-pc/src/main/java/com/cfams/
         └── impl/
 ```
 
-后续小程序采用同样结构，功能包直接放在 `com.cfams` 下，不再增加 `pc`、`app` 中间包。Mapper XML分别放在 `cfams-pc/src/main/resources/mapper/pc/asset`、`cfams-app/src/main/resources/mapper/app/asset`，保留端标识以避免资源路径冲突。
+移动端沿用业务分包和明确端侧类名。PC业务Service、Mapper、DTO/VO及SQL位于`cfams-pc`；App在`cfams-app`内独立处理自己的业务和数据访问。两端不相互依赖，也不向`cfams-system`抽取校园业务公共方法。两端仍操作同一套业务表，按相同状态约定完成各自流程。
 
 当前保留以下实际业务包；没有实现的占位包和空目录已清理：
 
 | 模块 | 功能包 |
 | --- | --- |
 | cfams-pc | identity、message、asset、qrcode、borrow、repair、inventory、scrap、statistics、attachment、campus |
-| cfams-app | 暂无实际业务包，仅保留Maven模块 |
+| cfams-app | 校园认证、个人资料、资产扫码、借还申请、报修与维修执行、盘点执行、消息及附件入口 |
 
-类别、场所维护归入PC资产包，用户、角色、菜单等继续复用现有系统模块，不复制其实现。两端在相同包下新增类时，使用明确的端侧类名，避免全限定类名和Spring Bean名称冲突；共享类只定义一次。
+类别、场所维护归入PC资产包，用户、角色、菜单等继续沿用原有若依系统模块。App类使用明确的App前缀，避免与PC的全限定类名、Spring Bean名称及MyBatis命名空间冲突。
 
-PC接口包括人员/绑定、类别场所、台账/导入导出、二维码、借还审核交接、维修派工核验、盘点、两级报废、消息、附件和统计。17个共享表实体位于 `cfams-common/src/main/java/com/cfams/common/entity`；业务Controller、Service接口、`service/impl`实现、`domain/dto`、`domain/vo`和Mapper均位于 `cfams-pc/src/main/java/com/cfams/对应业务`，XML位于 `cfams-pc/src/main/resources/mapper/pc/对应业务`。`cfams-system`不再承载校园PC业务。端侧DTO明确限制可写字段，小程序入口仍未实现。
+PC接口包括人员/绑定、类别场所、台账/导入导出、二维码、借还审核交接、维修派工核验、盘点、两级报废、消息、附件和统计。原有17个表实体继续位于 `cfams-common/src/main/java/com/cfams/common/entity`，本轮不新增跨端公共业务层。PC和App各自维护Service、Mapper及读写模型；消息、附件授权、提醒和业务状态检查也分别处理。端侧DTO限制可写字段，App本人身份、具体任务归属及状态由服务端核验。
 
 业务代码采用普通JavaBean、明确类型、传统switch及显式类型转换，不使用record、var、switch表达式或instanceof模式变量。实体、DTO、VO属性访问方法统一由Lombok `@Getter`、`@Setter`生成；显式业务方法与构造器有中文用途说明。JDK 21运行配置不变。DTO/VO按“业务＋用途＋DTO/VO”命名，例如`AssetQueryDTO`、`AssetSaveDTO`、`BorrowAuditDTO`、`RepairAssignDTO`、`AssetImportResultVO`。
 
-简单固定的单表SQL使用Mapper注解，动态筛选、多表关联、批量操作及复杂统计保留XML；同一方法只定义一份SQL。业务查询不使用`FOR UPDATE`。资产及单据的已有状态条件更新与业务事务保留，履历和通知仍随事务提交；普通查询不再提供跨单据的串行保护，例如不同借用单并发审核的时段冲突检查仍存在竞态。PC接口实时检查账号和权限，数据范围沿用角色配置。统计响应区分当前分类/存量与事件时间趋势。
+简单固定的单表SQL使用Mapper注解，动态筛选、多表关联、批量操作及复杂统计保留XML；同一方法只定义一份SQL。普通列表保持只读查询；办理借还、维修、盘点等状态变更时，在同一事务中锁定相关资产及单据，配合预期状态条件更新，防止双端并发写入绕过业务校验。履历和通知随事务提交。PC接口实时检查账号和权限，数据范围沿用角色配置；App入口另核验有效校园绑定、本人单据及实际任务分配。统计响应区分当前分类/存量与事件时间趋势。
 
 ## 本地运行
 
@@ -63,6 +65,8 @@ PC接口包括人员/绑定、类别场所、台账/导入导出、二维码、�
 4. 前端目录执行 `npm install`、`npm run dev`，访问 http://127.0.0.1:5173；生产构建 `npm run build:prod`。
 5. 若依初始化演示账号为admin，演示密码admin123，部署到公开环境前修改。
 6. OSS配置放在application.yml根节点`alioss`，字段为`endpoint`、`access-key-id`、`access-key-secret`、`bucket-name`，Endpoint须与桶地域一致。也兼容`campus.oss.*`与`CFAMS_OSS_*`环境变量。附件私有，授权后签名地址有效期300秒；不要提交真实密钥。
+7. 移动端在`CFAMS-app`执行`npm ci`、`npm run dev:h5`，开发端口5174；构建使用`npm run build:h5`和`npm run build:mp-weixin`。微信开发者工具导入`dist/build/mp-weixin`，真机服务地址通过`VITE_DEVICE_API_BASE_URL`配置。
+8. 微信登录需配置前端`src/manifest.json`中的`mp-weixin.appid`及服务端`CFAMS_WECHAT_APPID`、`CFAMS_WECHAT_SECRET`（或`campus.wechat.appid/secret`）。首次校园绑定使用PC名册发放的一次性凭据。H5用于页面开发与调试，不冒充小程序微信授权。完整运行说明和35个App接口文档位于`C:\Users\Lenovo\OneDrive\Desktop\毕设\App开发交付`。
 
 ## 分支约定
 

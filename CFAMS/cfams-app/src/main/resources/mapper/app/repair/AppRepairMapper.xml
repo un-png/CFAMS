@@ -1,0 +1,28 @@
+<?xml version="1.0" ?>
+<!DOCTYPE mapper
+  PUBLIC '-//mybatis.org//DTD Mapper 3.0//EN'
+  'http://mybatis.org/dtd/mybatis-3-mapper.dtd'>
+<mapper namespace="com.cfams.repair.mapper.AppRepairMapper">
+    <sql id="select">SELECT r.repair_id,r.repair_no,r.asset_id,r.borrow_id,r.reporter_user_id,r.asset_dept_id,r.fault_type,r.fault_description,r.fault_time,r.fault_location,r.report_time,r.status,r.accept_user_id,r.accept_time,r.accept_opinion,r.repairer_user_id,r.assign_time,r.start_time,r.repair_plan,r.repair_cost,r.repair_result,r.result_description,r.feedback_time,r.verify_user_id,r.verify_time,r.verify_opinion,r.create_by,r.create_time,r.update_by,r.update_time,r.remark,a.asset_code,a.asset_name,u.nick_name reporter_name,p.nick_name repairer_name
+    FROM ca_repair r JOIN ca_asset a ON a.asset_id=r.asset_id
+    LEFT JOIN sys_user u ON u.user_id=r.reporter_user_id LEFT JOIN sys_user p ON p.user_id=r.repairer_user_id
+  </sql>
+    <select id="list" resultType="com.cfams.repair.domain.vo.AppRepairVO">
+        <include refid="select"/>
+         WHERE 1=1
+        <if test="reporterUserId != null">AND r.reporter_user_id=#{reporterUserId}</if>
+        <if test="repairerUserId != null">AND r.repairer_user_id=#{repairerUserId}</if>
+        <if test="keyword != null and keyword != ''">AND (r.repair_no LIKE CONCAT('%',#{keyword},'%') OR a.asset_code LIKE CONCAT('%',#{keyword},'%') OR a.asset_name LIKE CONCAT('%',#{keyword},'%'))</if>
+        <if test="status != null and status != ''">AND r.status=#{status}</if>
+    AND (r.reporter_user_id=#{selfUserId} OR r.repairer_user_id=#{selfUserId})
+    ORDER BY r.report_time DESC,r.repair_id DESC
+    </select>
+    <select id="find" resultType="com.cfams.repair.domain.vo.AppRepairVO">
+        <include refid="select"/>
+         WHERE r.repair_id=#{id}
+    </select>
+    <select id="records" resultType="com.cfams.repair.domain.vo.AppRepairRecordVO">
+    SELECT r.record_id,r.repair_id,r.action_type,r.from_status,r.to_status,r.operator_user_id,r.target_user_id,r.content,r.cost_snapshot,r.result_snapshot,r.action_time,u.nick_name operator_name FROM ca_repair_record r LEFT JOIN sys_user u ON u.user_id=r.operator_user_id
+    WHERE r.repair_id=#{id} ORDER BY r.action_time,r.record_id
+  </select>
+</mapper>

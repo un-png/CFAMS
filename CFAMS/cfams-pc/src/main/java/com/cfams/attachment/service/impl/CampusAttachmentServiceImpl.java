@@ -1,13 +1,11 @@
 package com.cfams.attachment.service.impl;
 
-import org.springframework.beans.factory.annotation.Autowired;
-
+import com.cfams.asset.service.CampusAssetStateService;
 import com.cfams.attachment.domain.vo.AttachmentTargetVO;
 import com.cfams.attachment.mapper.CampusAttachmentMapper;
 import com.cfams.attachment.service.CampusAttachmentService;
 import com.cfams.attachment.service.CampusOssStorage;
 import com.cfams.campus.service.CampusAccessService;
-import com.cfams.asset.service.CampusAssetStateService;
 import com.cfams.common.entity.CampusAttachment;
 import com.cfams.common.exception.ServiceException;
 import com.cfams.common.utils.SecurityUtils;
@@ -15,6 +13,7 @@ import com.cfams.system.service.ISysConfigService;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -34,22 +33,18 @@ import javax.imageio.ImageIO;
 @Service
 public class CampusAttachmentServiceImpl implements CampusAttachmentService {
 
+
     private static final Logger LOG = LoggerFactory.getLogger(CampusAttachmentServiceImpl.class);
 
-    @Autowired
-    private CampusAttachmentMapper campusAttachmentMapper;
+    @Autowired private CampusAttachmentMapper campusAttachmentMapper;
 
-    @Autowired
-    private CampusAccessService campusAccessService;
+    @Autowired private CampusAccessService campusAccessService;
 
-    @Autowired
-    private CampusAssetStateService campusAssetStateService;
+    @Autowired private CampusAssetStateService campusAssetStateService;
 
-    @Autowired
-    private CampusOssStorage campusOssStorage;
+    @Autowired private CampusOssStorage campusOssStorage;
 
-    @Autowired
-    private ISysConfigService iSysConfigService;
+    @Autowired private ISysConfigService iSysConfigService;
 
     /**
      * 校验业务读取权限后查询附件列表。
@@ -89,7 +84,9 @@ public class CampusAttachmentServiceImpl implements CampusAttachmentService {
      * @return 附件元数据
      * @throws IOException 读取上传文件内容失败
      */
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(
+            rollbackFor = Exception.class,
+            isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     @Override
     public CampusAttachment upload(String type, Long id, MultipartFile file) throws IOException {
         AttachmentTargetVO target = authorize(type, id, true);
@@ -167,7 +164,8 @@ public class CampusAttachmentServiceImpl implements CampusAttachmentService {
      */
     private int limit(String key, int fallback, int max) {
         try {
-            return Math.min(max, Math.max(1, Integer.parseInt(iSysConfigService.selectConfigByKey(key))));
+            return Math.min(
+                    max, Math.max(1, Integer.parseInt(iSysConfigService.selectConfigByKey(key))));
         } catch (NumberFormatException error) {
             return fallback;
         }

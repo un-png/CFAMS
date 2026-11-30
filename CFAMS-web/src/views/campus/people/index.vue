@@ -49,12 +49,10 @@
           style="width: 160px"
         >
           <el-option
-            label="学生"
-            value="1"
-          />
-          <el-option
-            label="教职工"
-            value="2"
+            v-for="dict in ca_person_type"
+            :key="dict.value"
+            :label="dict.label"
+            :value="dict.value"
           />
         </el-select>
       </el-form-item>
@@ -176,7 +174,7 @@
         align="center"
         width="100"
       >
-        <template #default="{ row }">{{ row.personType === '1' ? '学生' : row.personType === '2' ? '教职工' : '—' }}</template>
+        <template #default="{ row }"><dict-tag :options="ca_person_type" :value="row.personType" /></template>
       </el-table-column>
       <el-table-column
         label="所属部门"
@@ -287,12 +285,10 @@
             style="width: 100%"
           >
             <el-option
-              label="学生"
-              value="1"
-            />
-            <el-option
-              label="教职工"
-              value="2"
+              v-for="dict in ca_person_type"
+              :key="dict.value"
+              :label="dict.label"
+              :value="dict.value"
             />
           </el-select>
         </el-form-item>
@@ -302,17 +298,19 @@
         >
           <el-select
             v-model="form.deptId"
+            :disabled="!!form.userId"
             filterable
             placeholder="请选择部门"
             style="width: 100%"
           >
             <el-option
-              v-for="item in departments"
+              v-for="item in formDepartments"
               :key="item.value"
               :label="item.label"
               :value="item.value"
             />
           </el-select>
+          <span v-if="form.userId" class="form-tip">部门随关联账号更新，请在用户管理中调整</span>
         </el-form-item>
         <el-form-item
           label="关联账号"
@@ -320,6 +318,7 @@
         >
           <el-select
             v-model="form.userId"
+            @change="handleUserChange"
             clearable
             filterable
             remote
@@ -491,6 +490,7 @@ import {
 const {
   proxy
 } = getCurrentInstance()
+const { ca_person_type } = useDict('ca_person_type')
 const peopleList = ref([])
 const loading = ref(false)
 const busy = ref(false)
@@ -506,6 +506,13 @@ const usersLoading = ref(false)
 const selectedUser = ref(null)
 const userOptions = computed(() => selectedUser.value && !users.value.some(item => String(item.value) === String(
   selectedUser.value.value)) ? [selectedUser.value, ...users.value] : users.value)
+const formDepartments = computed(() => {
+  const list = [...departments.value]
+  if (form.value.userId && form.value.deptId && !list.some(item => String(item.value) === String(form.value.deptId))) {
+    list.push({ value: form.value.deptId, label: selectedUser.value?.deptName || `部门 #${form.value.deptId}` })
+  }
+  return list
+})
 const bindingLabels = {
   UNBOUND: '未绑定',
   BOUND: '已绑定',
@@ -654,6 +661,13 @@ function handleAdd() {
   open.value = true
 }
 
+/** 关联账号后使用该账号当前部门，清空账号后允许独立填写。 */
+function handleUserChange(userId) {
+  selectedUser.value = userOptions.value.find(item => String(item.value) === String(userId)) || null
+  form.value.deptId = userId ? selectedUser.value?.deptId : undefined
+  proxy.$refs.personRef?.clearValidate('deptId')
+}
+
 function personPayload(record) {
   return {
     personNo: record.personNo,
@@ -676,9 +690,11 @@ async function handleUpdate(row) {
     editingId.value = id
     form.value = personPayload(record)
     accountLocked.value = !!record.userId
-    if (record.userId) selectedUser.value = {
-      value: record.userId,
-      label: record.userName || `账号 #${record.userId}`
+    if (record.userId) {
+      const response = await getOptions('users', undefined, record.userId)
+      selectedUser.value = response.data?.find(item => String(item.value) === String(record.userId))
+        || { value: record.userId, label: record.userName || `账号 #${record.userId}`, deptId: record.deptId, deptName: record.deptName }
+      form.value.deptId = selectedUser.value.deptId
     }
     title.value = '修改人员'
     open.value = true

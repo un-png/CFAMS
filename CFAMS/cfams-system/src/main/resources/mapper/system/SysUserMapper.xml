@@ -177,25 +177,29 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
  		)
 	</insert>
 	
-	<update id="updateUser" parameterType="SysUser">
- 		update sys_user
- 		<set>
- 			<if test="deptId != 0">dept_id = #{deptId},</if>
- 			<if test="nickName != null and nickName != ''">nick_name = #{nickName},</if>
- 			<if test="email != null ">email = #{email},</if>
- 			<if test="phonenumber != null ">phonenumber = #{phonenumber},</if>
- 			<if test="sex != null and sex != ''">sex = #{sex},</if>
- 			<if test="avatar != null and avatar != ''">avatar = #{avatar},</if>
- 			<if test="password != null and password != ''">password = #{password},</if>
- 			<if test="status != null and status != ''">status = #{status},</if>
- 			<if test="loginIp != null and loginIp != ''">login_ip = #{loginIp},</if>
- 			<if test="loginDate != null">login_date = #{loginDate},</if>
- 			<if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
- 			<if test="remark != null">remark = #{remark},</if>
- 			update_time = sysdate()
- 		</set>
- 		where user_id = #{userId}
-	</update>
+    <!-- 用户部门为唯一维护入口，关联名册在同一语句中同步；无部门参数时不更改名册。 -->
+    <update id="updateUser" parameterType="SysUser">
+        update sys_user u LEFT JOIN ca_person p ON p.user_id=u.user_id
+        <set>
+            <if test="deptId != null and deptId != 0">
+                u.dept_id = #{deptId}, p.dept_id = #{deptId},
+                p.update_by = #{updateBy}, p.update_time = sysdate(),
+            </if>
+            <if test="nickName != null and nickName != ''">u.nick_name = #{nickName},</if>
+            <if test="email != null ">u.email = #{email},</if>
+            <if test="phonenumber != null ">u.phonenumber = #{phonenumber},</if>
+            <if test="sex != null and sex != ''">u.sex = #{sex},</if>
+            <if test="avatar != null and avatar != ''">u.avatar = #{avatar},</if>
+            <if test="password != null and password != ''">u.password = #{password},</if>
+            <if test="status != null and status != ''">u.status = #{status},</if>
+            <if test="loginIp != null and loginIp != ''">u.login_ip = #{loginIp},</if>
+            <if test="loginDate != null">u.login_date = #{loginDate},</if>
+            <if test="updateBy != null and updateBy != ''">u.update_by = #{updateBy},</if>
+            <if test="remark != null">u.remark = #{remark},</if>
+            u.update_time = sysdate()
+        </set>
+        where u.user_id = #{userId}
+    </update>
 	
 	<update id="updateUserStatus" parameterType="SysUser">
  		update sys_user set status = #{status}, update_time = sysdate() where user_id = #{userId}
@@ -224,4 +228,4 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         </foreach> 
  	</delete>
 	
-</mapper> 
+</mapper>

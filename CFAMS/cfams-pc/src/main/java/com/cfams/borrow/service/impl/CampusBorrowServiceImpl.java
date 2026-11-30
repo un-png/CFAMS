@@ -116,7 +116,9 @@ public class CampusBorrowServiceImpl implements CampusBorrowService {
                                 || b.plannedEndTime == null) {
                             return;
                         }
-                        campusAccessService.requireData(b.assetDeptId, b.applicantUserId);
+                        if (!Objects.equals(b.applicantUserId, SecurityUtils.getUserId())) {
+                            campusAccessService.requireData(b.assetDeptId, b.applicantUserId);
+                        }
                         long remaining = b.plannedEndTime.getTime() - System.currentTimeMillis();
                         if (remaining > remindHours * 60L * 60 * 1000) {
                             return;

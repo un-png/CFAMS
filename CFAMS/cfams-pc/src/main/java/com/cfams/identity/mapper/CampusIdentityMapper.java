@@ -42,11 +42,6 @@ public interface CampusIdentityMapper {
             "dept_id=#{p.deptId},user_id=#{p.userId},status=#{p.status},remark=#{p.remark}, " +
             "update_by=#{actor},update_time=NOW(3) WHERE person_id=#{id}")
     int update(@Param("id") Long id, @Param("p") PersonSaveDTO p, @Param("actor") String actor);
-    /** 同步有效关联账号的所属部门并更新审计信息。 */
-    @Update(
-            "UPDATE sys_user SET dept_id=#{deptId},update_by=#{actor},update_time=NOW() WHERE user_id=#{userId} AND " +
-            "status='0' AND del_flag='0'")
-    int syncDepartment(@Param("userId") Long userId, @Param("deptId") Long deptId, @Param("actor") String actor);
     /** 停用人员并清除尚未使用的绑定凭据。 */
     @Update(
             "UPDATE ca_person SET status='1',bind_token_hash=NULL,token_expire_time=NULL,token_used_time=NULL, " +

@@ -1,14 +1,13 @@
 package com.cfams.repair.mapper;
 
-import org.apache.ibatis.annotations.Insert;
-import org.apache.ibatis.annotations.Options;
-import org.apache.ibatis.annotations.Select;
-
 import com.cfams.repair.domain.dto.RepairQueryDTO;
 import com.cfams.repair.domain.vo.RepairRecordVO;
 import com.cfams.repair.domain.vo.RepairVO;
 
+import org.apache.ibatis.annotations.Insert;
+import org.apache.ibatis.annotations.Options;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 
 import java.util.List;
 
@@ -38,11 +37,13 @@ public interface CampusRepairMapper {
      * @return 报修单记录，未查询到时返回空
      */
     @Select(
-            "SELECT repair_id,repair_no,asset_id,asset_dept_id,borrow_id,reporter_user_id, " +
-            "fault_type,fault_description,fault_time,fault_location,report_time,status, " +
-            "accept_user_id,accept_time,accept_opinion,repairer_user_id,assign_time,start_time, " +
-            "repair_plan,repair_cost,repair_result,result_description,feedback_time, " +
-            "verify_user_id,verify_time,verify_opinion FROM ca_repair WHERE repair_id=#{id} ")
+            "SELECT repair_id,repair_no,asset_id,asset_dept_id,borrow_id,reporter_user_id,"
+                + " fault_type,fault_description,fault_time,fault_location,report_time,status,"
+                + " accept_user_id,accept_time,accept_opinion,repairer_user_id,assign_time,start_time,"
+                + " repair_plan,repair_cost,repair_result,result_description,feedback_time,"
+                + " verify_user_id,verify_time,verify_opinion FROM ca_repair WHERE repair_id=#{id}"
+                + " FOR UPDATE ")
+    @org.apache.ibatis.annotations.Options(flushCache = org.apache.ibatis.annotations.Options.FlushCachePolicy.TRUE, useCache = false)
     RepairVO selectForChange(@Param("id") Long id);
 
     /**
@@ -67,8 +68,7 @@ public interface CampusRepairMapper {
      * @param assetId 资产编号
      * @return 符合条件的记录数
      */
-    @Select(
-            "SELECT COUNT(*) FROM ca_borrow WHERE asset_id=#{assetId} AND status IN ('3','4')")
+    @Select("SELECT COUNT(*) FROM ca_borrow WHERE asset_id=#{assetId} AND status IN ('3','4')")
     int activeBorrow(@Param("assetId") Long assetId);
 
     /**
@@ -79,8 +79,8 @@ public interface CampusRepairMapper {
      * @return 符合条件的记录数
      */
     @Select(
-            "SELECT COUNT(*) FROM ca_repair WHERE asset_id=#{assetId} AND repair_id != #{id} AND status IN " +
-            "('0','1','2','3')")
+            "SELECT COUNT(*) FROM ca_repair WHERE asset_id=#{assetId} AND repair_id != #{id} AND"
+                + " status IN ('0','1','2','3')")
     int otherRepairs(@Param("assetId") Long assetId, @Param("id") Long id);
 
     /**
@@ -128,9 +128,8 @@ public interface CampusRepairMapper {
      * @return 影响行数
      */
     @Insert(
-            "INSERT INTO " +
-            "ca_repair_record(repair_id,action_type,from_status,to_status,operator_user_id,target_user_id,content,cost_snapshot,result_snapshot,action_time) " +
-            "VALUES(#{repairId},#{actionType},#{fromStatus},#{toStatus},#{operatorUserId},#{targetUserId},#{content},#{costSnapshot},#{resultSnapshot},NOW(3))")
+            "INSERT INTO"
+                + " ca_repair_record(repair_id,action_type,from_status,to_status,operator_user_id,target_user_id,content,cost_snapshot,result_snapshot,action_time)"
+                + " VALUES(#{repairId},#{actionType},#{fromStatus},#{toStatus},#{operatorUserId},#{targetUserId},#{content},#{costSnapshot},#{resultSnapshot},NOW(3))")
     @Options(useGeneratedKeys = true, useCache = false, keyProperty = "recordId")
-    int record(RepairRecordVO record);
-}
+    int record(RepairRecordVO record);}

@@ -11,6 +11,7 @@
     </otherwise></choose>)
   </sql>
   <sql id="filters">
+    <if test="borrowId != null">AND b.borrow_id=#{borrowId}</if>
     <if test="keyword != null and keyword != ''">AND (b.borrow_no LIKE CONCAT('%',#{keyword},'%') OR a.asset_code LIKE CONCAT('%',#{keyword},'%') OR a.asset_name LIKE CONCAT('%',#{keyword},'%'))</if>
     <if test="applicant != null and applicant != ''">AND u.nick_name LIKE CONCAT('%',#{applicant},'%')</if>
     <if test="deptId != null">AND b.asset_dept_id=#{deptId}</if>

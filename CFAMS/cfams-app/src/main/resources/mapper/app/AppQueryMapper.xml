@@ -1,0 +1,80 @@
+<?xml version="1.0" ?>
+<!DOCTYPE mapper
+  PUBLIC '-//mybatis.org//DTD Mapper 3.0//EN'
+  'http://mybatis.org/dtd/mybatis-3-mapper.dtd'>
+<mapper namespace="com.cfams.campus.mapper.AppQueryMapper">
+    <sql id="visible">
+        ((EXISTS(SELECT 1 FROM sys_user_role ur JOIN sys_role ro ON ro.role_id=ur.role_id
+        JOIN sys_role_menu rm ON rm.role_id=ro.role_id JOIN sys_menu m ON m.menu_id=rm.menu_id
+        WHERE ur.user_id=#{userId} AND ro.status='0' AND ro.del_flag='0' AND m.status='0'
+        AND m.perms='campus:app:use') AND
+        (a.visibility='0' OR a.keeper_user_id=#{userId} OR a.dept_id=(SELECT dept_id FROM ca_person WHERE
+        user_id=#{userId} AND status='0') OR EXISTS(SELECT 1 FROM ca_borrow b WHERE b.asset_id=a.asset_id AND
+        b.applicant_user_id=#{userId}) OR EXISTS(SELECT 1 FROM ca_repair r WHERE r.asset_id=a.asset_id AND
+        r.reporter_user_id=#{userId})))
+        OR EXISTS(SELECT 1 FROM ca_repair r WHERE r.asset_id=a.asset_id
+        AND r.repairer_user_id=#{userId} AND EXISTS(SELECT 1 FROM sys_user_role ur JOIN
+        sys_role ro ON ro.role_id=ur.role_id JOIN sys_role_menu rm ON rm.role_id=ro.role_id JOIN sys_menu m ON
+        m.menu_id=rm.menu_id WHERE ur.user_id=#{userId} AND ro.status='0' AND ro.del_flag='0' AND m.status='0' AND
+        m.perms='campus:repair:execute')) OR EXISTS(SELECT 1 FROM ca_inventory_item i JOIN ca_inventory_user u ON
+        u.task_id=i.task_id AND u.user_id=i.assigned_user_id
+        JOIN ca_inventory_task t ON t.task_id=i.task_id AND t.publish_time IS NOT NULL
+        WHERE i.asset_id=a.asset_id AND
+        i.assigned_user_id=#{userId} AND EXISTS(SELECT 1 FROM sys_user_role ur JOIN sys_role ro ON
+        ro.role_id=ur.role_id JOIN sys_role_menu rm ON rm.role_id=ro.role_id JOIN sys_menu m ON m.menu_id=rm.menu_id
+        WHERE ur.user_id=#{userId} AND ro.status='0' AND ro.del_flag='0' AND m.status='0' AND
+        m.perms='campus:inventory:execute')))
+    </sql>
+    <select id="visible" resultType="int">
+        SELECT COUNT(*) FROM ca_asset a WHERE a.asset_id=#{assetId} AND
+        <include refid="visible"/>
+    </select>
+    <select id="assets" resultType="com.cfams.asset.domain.vo.AppAssetVO">
+        SELECT
+        a.asset_id,a.asset_code,a.asset_name,a.category_id,c.category_name,a.specification,a.dept_id,d.dept_name,a.location_id,l.location_name,u.nick_name
+        keeper_name,a.asset_status,a.condition_status,a.borrow_enabled FROM ca_asset a LEFT JOIN ca_category c ON
+        c.category_id=a.category_id LEFT JOIN ca_location l ON l.location_id=a.location_id LEFT JOIN sys_dept d ON
+        d.dept_id=a.dept_id LEFT JOIN sys_user u ON u.user_id=a.keeper_user_id WHERE
+        <include refid="visible"/>
+        <if test="q.keyword != null and q.keyword != ''">
+        AND (a.asset_code LIKE CONCAT('%',#{q.keyword},'%') OR a.asset_name LIKE CONCAT('%',#{q.keyword},'%'))
+    </if>
+        <if test="q.categoryId != null">
+        AND a.category_id=#{q.categoryId}
+    </if>
+        <if test="q.locationId != null">
+        AND a.location_id=#{q.locationId}
+    </if>
+        <if test="q.assetStatus != null">
+        AND a.asset_status=#{q.assetStatus}
+    </if>
+        <if test="q.conditionStatus != null">
+        AND a.condition_status=#{q.conditionStatus}
+    </if>
+        ORDER BY a.asset_id DESC
+    </select>
+    <select id="tasks" resultType="com.cfams.inventory.domain.vo.AppInventoryTaskVO">
+        SELECT
+        t.task_id,t.task_no,t.task_name,t.dept_id,t.start_time,t.end_time,t.status,t.publish_time,t.submit_time,t.complete_time,t.remark,
+        (SELECT COUNT(*) FROM ca_inventory_item i WHERE i.task_id=t.task_id AND i.assigned_user_id=#{userId})
+        total_count, (SELECT COUNT(*) FROM ca_inventory_item i WHERE i.task_id=t.task_id AND
+        i.assigned_user_id=#{userId} AND i.checked_time IS NOT NULL AND i.review_status!='2') checked_count, (SELECT
+        COUNT(*) FROM ca_inventory_item i WHERE i.task_id=t.task_id AND i.assigned_user_id=#{userId} AND
+        i.review_status='1') reviewed_count FROM ca_inventory_task t JOIN ca_inventory_user u ON u.task_id=t.task_id
+        WHERE u.user_id=#{userId} AND t.publish_time IS NOT NULL
+        <if test="q.taskId != null">
+        AND t.task_id=#{q.taskId}
+    </if>
+        <if test="q.status != null">
+        AND t.status=#{q.status}
+    </if>
+        ORDER BY t.task_id DESC
+    </select>
+    <select id="items" resultType="com.cfams.inventory.domain.vo.AppInventoryItemVO">
+        SELECT
+        i.item_id,i.task_id,i.asset_id,i.assigned_user_id,JSON_OBJECT('asset_code',JSON_UNQUOTE(JSON_EXTRACT(i.base_snapshot,'$.asset_code')),'asset_name',JSON_UNQUOTE(JSON_EXTRACT(i.base_snapshot,'$.asset_name')),'location_id',JSON_UNQUOTE(JSON_EXTRACT(i.base_snapshot,'$.location_id')),'location_name',JSON_UNQUOTE(JSON_EXTRACT(i.base_snapshot,'$.location_name')),'condition_status',JSON_UNQUOTE(JSON_EXTRACT(i.base_snapshot,'$.condition_status')))
+        base_snapshot,i.scan_time,i.checked_user_id,i.checked_time,i.observed_location_id,i.observed_condition,i.missing_flag,i.check_note,i.review_status,i.review_note,i.review_time,a.asset_code,a.asset_name
+        FROM ca_inventory_item i JOIN ca_asset a ON a.asset_id=i.asset_id WHERE i.task_id=#{taskId} AND
+        i.assigned_user_id=#{userId} ORDER BY i.item_id
+    </select>
+</mapper>

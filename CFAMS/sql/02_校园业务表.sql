@@ -4,7 +4,7 @@ SET NAMES utf8mb4;
 CREATE TABLE `ca_person` (
   `person_id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键',
   `person_no` varchar(32) NOT NULL COMMENT '全校唯一学号或工号；作为字符串保留前导零',
-  `person_type` char(1) NOT NULL COMMENT '1学生；2教职工',
+  `person_type` char(1) NOT NULL COMMENT '1学生；2教职工；3维修人员',
   `real_name` varchar(50) NOT NULL COMMENT '名册真实姓名，不使用昵称充当核验依据',
   `dept_id` bigint NOT NULL COMMENT '关联 sys_dept.dept_id；人员当前所属部门',
   `user_id` bigint NULL DEFAULT NULL COMMENT '关联 sys_user.user_id；未关联账号时为空',

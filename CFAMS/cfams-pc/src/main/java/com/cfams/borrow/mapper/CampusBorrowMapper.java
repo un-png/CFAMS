@@ -1,13 +1,12 @@
 package com.cfams.borrow.mapper;
 
-import org.apache.ibatis.annotations.Select;
-import org.apache.ibatis.annotations.Update;
-
 import com.cfams.borrow.domain.dto.BorrowQueryDTO;
 import com.cfams.borrow.domain.vo.BorrowVO;
 import com.cfams.borrow.domain.vo.HandoverVO;
 
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 
 import java.util.List;
 
@@ -45,10 +44,11 @@ public interface CampusBorrowMapper {
      * @return 借用单记录，未查询到时返回空
      */
     @Select(
-            "SELECT borrow_id,borrow_no,asset_id,asset_dept_id,applicant_user_id,purpose, " +
-            "planned_start_time,planned_end_time,status,apply_time,audit_user_id,audit_time,audit_opinion, " +
-            "voucher_token,actual_pickup_time,actual_return_time,cancel_user_id,cancel_time,cancel_reason FROM ca_borrow " +
-            "WHERE borrow_id=#{id} ")
+            "SELECT borrow_id,borrow_no,asset_id,asset_dept_id,applicant_user_id,purpose,"
+                + " planned_start_time,planned_end_time,status,apply_time,audit_user_id,audit_time,audit_opinion,"
+                + " voucher_token,actual_pickup_time,actual_return_time,cancel_user_id,cancel_time,cancel_reason"
+                + " FROM ca_borrow WHERE borrow_id=#{id} FOR UPDATE ")
+    @org.apache.ibatis.annotations.Options(flushCache = org.apache.ibatis.annotations.Options.FlushCachePolicy.TRUE, useCache = false)
     BorrowVO selectForChange(@Param("id") Long id);
 
     /**
@@ -74,9 +74,9 @@ public interface CampusBorrowMapper {
      * @return 借用单记录，未查询到时返回空
      */
     @Select(
-            "SELECT handover_id,borrow_id,handover_type,request_user_id,request_time,request_note, " +
-            "status,confirm_user_id,confirm_time,condition_status,confirm_note FROM ca_handover WHERE handover_id=#{id} " +
-            "")
+            "SELECT handover_id,borrow_id,handover_type,request_user_id,request_time,request_note,"
+                + " status,confirm_user_id,confirm_time,condition_status,confirm_note FROM"
+                + " ca_handover WHERE handover_id=#{id} ")
     HandoverVO selectHandoverForChange(@Param("id") Long id);
 
     /**
@@ -94,7 +94,8 @@ public interface CampusBorrowMapper {
      * @return 符合条件的记录数
      */
     @Select(
-            "SELECT COUNT(*) FROM ca_repair WHERE asset_id=#{assetId} AND status IN ('0','1','2','3')")
+            "SELECT COUNT(*) FROM ca_repair WHERE asset_id=#{assetId} AND status IN"
+                + " ('0','1','2','3')")
     int activeRepairs(@Param("assetId") Long assetId);
 
     /**
@@ -105,8 +106,8 @@ public interface CampusBorrowMapper {
      * @return 符合条件的记录数
      */
     @Select(
-            "SELECT COUNT(*) FROM ca_borrow WHERE asset_id=#{assetId} AND borrow_id != #{id} AND actual_pickup_time IS " +
-            "NOT NULL AND actual_return_time IS NULL")
+            "SELECT COUNT(*) FROM ca_borrow WHERE asset_id=#{assetId} AND borrow_id != #{id} AND"
+                + " actual_pickup_time IS NOT NULL AND actual_return_time IS NULL")
     int unreturned(@Param("assetId") Long assetId, @Param("id") Long id);
 
     /**
@@ -115,8 +116,7 @@ public interface CampusBorrowMapper {
      * @param assetId 资产编号
      * @return 符合条件的记录数
      */
-    @Select(
-            "SELECT COUNT(*) FROM ca_scrap WHERE asset_id=#{assetId} AND status IN ('0','1')")
+    @Select("SELECT COUNT(*) FROM ca_scrap WHERE asset_id=#{assetId} AND status IN ('0','1')")
     int activeScraps(@Param("assetId") Long assetId);
 
     /**
@@ -131,9 +131,9 @@ public interface CampusBorrowMapper {
      * @return 影响行数
      */
     @Update(
-            "UPDATE ca_borrow SET " +
-            "status=#{status},audit_opinion=#{opinion},voucher_token=#{voucher},audit_user_id=#{userId},audit_time=NOW(3),update_by=#{actor},update_time=NOW(3) " +
-            "WHERE borrow_id=#{id} AND status='0'")
+            "UPDATE ca_borrow SET"
+                + " status=#{status},audit_opinion=#{opinion},voucher_token=#{voucher},audit_user_id=#{userId},audit_time=NOW(3),update_by=#{actor},update_time=NOW(3)"
+                + " WHERE borrow_id=#{id} AND status='0'")
     int audit(
             @Param("id") Long id,
             @Param("status") String status,
@@ -153,9 +153,9 @@ public interface CampusBorrowMapper {
      * @return 影响行数
      */
     @Update(
-            "UPDATE ca_borrow SET " +
-            "status='6',cancel_reason=#{reason},cancel_user_id=#{userId},cancel_time=NOW(3),update_by=#{actor},update_time=NOW(3) " +
-            "WHERE borrow_id=#{id} AND status=#{expected} AND actual_pickup_time IS NULL")
+            "UPDATE ca_borrow SET"
+                + " status='6',cancel_reason=#{reason},cancel_user_id=#{userId},cancel_time=NOW(3),update_by=#{actor},update_time=NOW(3)"
+                + " WHERE borrow_id=#{id} AND status=#{expected} AND actual_pickup_time IS NULL")
     int cancel(
             @Param("id") Long id,
             @Param("expected") String expected,
@@ -173,9 +173,9 @@ public interface CampusBorrowMapper {
      * @return 影响行数
      */
     @Update(
-            "UPDATE ca_handover SET " +
-            "status='2',confirm_note=#{reason},confirm_user_id=#{userId},confirm_time=NOW(3),update_by=#{actor},update_time=NOW(3) " +
-            "WHERE borrow_id=#{id} AND status='0'")
+            "UPDATE ca_handover SET"
+                + " status='2',confirm_note=#{reason},confirm_user_id=#{userId},confirm_time=NOW(3),update_by=#{actor},update_time=NOW(3)"
+                + " WHERE borrow_id=#{id} AND status='0'")
     int closePendingHandovers(
             @Param("id") Long id,
             @Param("reason") String reason,
@@ -209,14 +209,13 @@ public interface CampusBorrowMapper {
      * @return 影响行数
      */
     @Update(
-            "UPDATE ca_handover SET " +
-            "status=#{status},condition_status=#{condition},confirm_note=#{opinion},confirm_user_id=#{userId},confirm_time=NOW(3),update_by=#{actor},update_time=NOW(3) " +
-            "WHERE handover_id=#{id} AND status='0'")
+            "UPDATE ca_handover SET"
+                + " status=#{status},condition_status=#{condition},confirm_note=#{opinion},confirm_user_id=#{userId},confirm_time=NOW(3),update_by=#{actor},update_time=NOW(3)"
+                + " WHERE handover_id=#{id} AND status='0'")
     int confirm(
             @Param("id") Long id,
             @Param("status") String status,
             @Param("condition") String condition,
             @Param("opinion") String opinion,
             @Param("userId") Long userId,
-            @Param("actor") String actor);
-}
+            @Param("actor") String actor);}

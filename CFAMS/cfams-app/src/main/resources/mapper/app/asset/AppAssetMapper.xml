@@ -1,0 +1,37 @@
+<?xml version="1.0" ?>
+<!DOCTYPE mapper
+  PUBLIC '-//mybatis.org//DTD Mapper 3.0//EN'
+  'http://mybatis.org/dtd/mybatis-3-mapper.dtd'>
+<mapper namespace="com.cfams.asset.mapper.AppAssetMapper">
+    <sql id="assetFields">
+        a.asset_id AS assetId, a.asset_code AS assetCode, a.asset_name AS assetName,
+        a.category_id AS categoryId, a.specification, a.purchase_date AS purchaseDate,
+        a.purchase_price AS purchasePrice, a.supplier_name AS supplierName,
+        a.expected_use_years AS expectedUseYears, a.registered_time AS registeredTime,
+        a.dept_id AS deptId, a.location_id AS locationId, a.keeper_user_id AS keeperUserId,
+        a.asset_status AS assetStatus, a.condition_status AS conditionStatus,
+        a.borrow_enabled AS borrowEnabled, a.visibility, a.qr_token AS qrToken,
+        a.scrapped_time AS scrappedTime, a.remark,
+        c.category_name AS categoryName, l.location_name AS locationName,
+        d.dept_name AS deptName, u.nick_name AS keeperName
+    </sql>
+    <sql id="assetFrom">
+        FROM ca_asset a
+        LEFT JOIN ca_category c ON c.category_id=a.category_id
+        LEFT JOIN ca_location l ON l.location_id=a.location_id
+        LEFT JOIN sys_dept d ON d.dept_id=a.dept_id
+        LEFT JOIN sys_user u ON u.user_id=a.keeper_user_id
+    </sql>
+    <select id="asset" resultType="com.cfams.asset.domain.vo.AppAssetRecordVO">
+        SELECT 
+        <include refid="assetFields"/>
+        <include refid="assetFrom"/>
+         WHERE a.asset_id=#{id}
+    </select>
+    <select id="assetByToken" resultType="com.cfams.asset.domain.vo.AppAssetRecordVO">
+        SELECT 
+        <include refid="assetFields"/>
+        <include refid="assetFrom"/>
+         WHERE a.qr_token=#{token}
+    </select>
+</mapper>

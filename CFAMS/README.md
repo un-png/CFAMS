@@ -1,5 +1,7 @@
 # CFAMS
 
+双端准入：PC登录和受保护请求实时校验`campus:pc:login`；App登录、绑定及请求校验`campus:app:login`和有效校园身份。LoginUser.clientType由服务端登录流程写入，APP令牌不能调用PC接口，PC令牌不能调用App接口。旧会话需重新登录。09/10号SQL提供角色模板，用户角色需由管理员显式分配；personType仅表示身份，不能自动获得操作权限。
+
 已删除混合职责的`campus/core`包。资产状态、快照和履历由`asset/service/CampusAssetStateService`及`service/impl/CampusAssetStateServiceImpl`实现，SQL并入已有`asset/mapper/CampusAssetMapper`；状态投影为`asset/domain/vo/AssetStateVO`。权限服务在`campus/service`与`service/impl`，权限和选项Mapper在`campus/mapper`，公共查询DTO和选项VO在`campus/domain/dto`、`campus/domain/vo`。对应权限和选项XML位于`mapper/pc/campus`，不再保留`mapper/pc/core`。
 
 校园业务Controller、ServiceImpl、权限切面及协调服务统一使用`@Autowired`字段注入，与若依原有风格一致。注入字段名统一使用类型名首字母小写，例如`CampusRepairMapper campusRepairMapper`、`CampusAccessService campusAccessService`，不使用mapper、access、service等缩写。依赖注入后需要初始化的提醒事务模板在`@PostConstruct`中建立；实体、DTO、VO的数据构造器不受影响。

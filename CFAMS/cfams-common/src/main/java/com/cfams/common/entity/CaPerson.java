@@ -17,7 +17,7 @@ public class CaPerson {
     public Long personId;
     /** 全校唯一学号或工号；作为字符串保留前导零 */
     public String personNo;
-    /** 1学生；2教职工 */
+    /** 1学生；2教职工；3维修人员。类型不代替角色权限。 */
     public String personType;
     /** 名册真实姓名，不使用昵称充当核验依据 */
     public String realName;

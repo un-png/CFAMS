@@ -118,6 +118,10 @@ public class TokenService
      */
     public String createToken(LoginUser loginUser)
     {
+        if (!com.cfams.common.constant.ClientAccessConstants.PC.equals(loginUser.getClientType())
+                && !com.cfams.common.constant.ClientAccessConstants.APP.equals(loginUser.getClientType())) {
+            throw new IllegalArgumentException("签发登录令牌必须指定服务端来源");
+        }
         String token = IdUtils.fastUUID();
         loginUser.setToken(token);
         setUserAgent(loginUser);

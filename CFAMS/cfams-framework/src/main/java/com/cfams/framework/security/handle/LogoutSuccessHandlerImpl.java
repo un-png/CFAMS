@@ -42,6 +42,14 @@ public class LogoutSuccessHandlerImpl implements LogoutSuccessHandler
         LoginUser loginUser = tokenService.getLoginUser(request);
         if (StringUtils.isNotNull(loginUser))
         {
+            // 允许无端标识的旧会话退出，避免旧客户端无法清理缓存并重新登录。
+            if (loginUser.getClientType() != null
+                    && !com.cfams.common.constant.ClientAccessConstants.PC.equals(loginUser.getClientType())) {
+                response.setStatus(403);
+                response.setContentType("application/json;charset=UTF-8");
+                response.getWriter().write(JSON.toJSONString(AjaxResult.error(403, "请从对应端退出登录")));
+                return;
+            }
             String userName = loginUser.getUsername();
             // 删除用户缓存记录
             tokenService.delLoginUser(loginUser.getToken());

@@ -113,7 +113,7 @@ public final class CampusEntityChecks {
                 "repair/CampusRepairMapper", "identity/CampusIdentityMapper",
                 "inventory/CampusInventoryMapper", "scrap/CampusScrapMapper",
                 "attachment/CampusAttachmentMapper", "message/CampusMessageMapper", "campus/CampusAccessMapper")) {
-            String resource = "mapper/pc/" + group + ".xml";
+            String resource = ((group.startsWith("identity/") || group.startsWith("scrap/")) ? "mapper/pc/" : "mapper/pc/") + group + ".xml";
             try (InputStream input = CampusEntityChecks.class.getClassLoader().getResourceAsStream(resource)) {
                 if (input == null) throw new AssertionError("Missing " + resource);
                 new XMLMapperBuilder(input, configuration, resource, configuration.getSqlFragments()).parse();

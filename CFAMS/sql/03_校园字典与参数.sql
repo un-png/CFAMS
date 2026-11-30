@@ -3,6 +3,7 @@ START TRANSACTION;
 INSERT INTO sys_dict_type (dict_id,dict_name,dict_type,status,create_by,create_time) VALUES (200,'校园人员类型','ca_person_type','0','admin',NOW());
 INSERT INTO sys_dict_data (dict_sort,dict_label,dict_value,dict_type,status,create_by,create_time) VALUES (1,'学生','1','ca_person_type','0','admin',NOW());
 INSERT INTO sys_dict_data (dict_sort,dict_label,dict_value,dict_type,status,create_by,create_time) VALUES (2,'教职工','2','ca_person_type','0','admin',NOW());
+INSERT INTO sys_dict_data (dict_sort,dict_label,dict_value,dict_type,status,create_by,create_time) VALUES (3,'维修人员','3','ca_person_type','0','admin',NOW());
 INSERT INTO sys_dict_type (dict_id,dict_name,dict_type,status,create_by,create_time) VALUES (201,'校园场所类型','ca_location_type','0','admin',NOW());
 INSERT INTO sys_dict_data (dict_sort,dict_label,dict_value,dict_type,status,create_by,create_time) VALUES (1,'校区','1','ca_location_type','0','admin',NOW());
 INSERT INTO sys_dict_data (dict_sort,dict_label,dict_value,dict_type,status,create_by,create_time) VALUES (2,'楼栋','2','ca_location_type','0','admin',NOW());

@@ -6,7 +6,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import com.cfams.campus.service.CampusAccessService;
 import com.cfams.campus.domain.vo.CampusOptionVO;
-import com.cfams.campus.domain.dto.CampusQueryDTO;
+import com.cfams.campus.domain.dto.CampusOptionQueryDTO;
 import com.cfams.campus.mapper.CampusOptionMapper;
 import com.cfams.campus.service.CampusOptionService;
 import com.cfams.common.exception.ServiceException;
@@ -21,7 +21,7 @@ public class CampusOptionServiceImpl implements CampusOptionService {
 
     /** 先计算数据权限，再按类型查询部门、类别、场所、人员或资产。 */
     @Override
-    public List<CampusOptionVO> selectOptions(String type, CampusQueryDTO query) {
+    public List<CampusOptionVO> selectOptions(String type, CampusOptionQueryDTO query) {
         campusAccessService.scope(query);
         switch (type) {
             case "departments":

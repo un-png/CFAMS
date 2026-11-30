@@ -69,7 +69,7 @@ public class CampusIdentityServiceImpl implements CampusIdentityService {
         return person;
     }
 
-    /** 在事务中保存人员名册及关联账号部门。 */
+    /** 在事务中保存人员名册；关联账号的部门作为唯一来源。 */
     @Transactional
     @Override
     public void save(Long id, PersonSaveDTO dto) {
@@ -95,27 +95,26 @@ public class CampusIdentityServiceImpl implements CampusIdentityService {
         if (old != null && old.getUserId() != null && !old.getUserId().equals(dto.getUserId())) {
             throw new ServiceException("已关联账号不可在名册编辑中替换或解除");
         }
-        campusAccessService.requireDepartment(dto.getDeptId());
-        if (campusIdentityMapper.activeDepartment(dto.getDeptId()) != 1) throw new ServiceException("部门不存在或已停用");
         if (dto.getUserId() != null) {
             campusAccessService.requireUser(dto.getUserId());
             SysUser user = campusIdentityMapper.selectActiveUser(dto.getUserId());
             if (user == null) throw new ServiceException("关联账号不存在、已删除或已停用");
             campusAccessService.requireData(user.getDeptId(), user.getUserId());
+            if (!java.util.Objects.equals(dto.getDeptId(), user.getDeptId())) {
+                throw new ServiceException("人员部门必须与关联账号一致，请刷新后重新选择账号");
+            }
         }
+        campusAccessService.requireDepartment(dto.getDeptId());
+        if (campusIdentityMapper.activeDepartment(dto.getDeptId()) != 1) throw new ServiceException("部门不存在或已停用");
         if (campusIdentityMapper.duplicate(id, dto) != 0) throw new ServiceException("学工号或关联账号已被其他人员使用");
     }
 
-    /** 写入人员资料并同步账号部门，停用时清除绑定凭据。 */
+    /** 写入人员资料，不反向修改账号部门；停用时清除绑定凭据。 */
     private void writeRow(Long id, PersonSaveDTO dto) {
         String actor = SecurityUtils.getUsername();
         try {
             if (id == null) campusIdentityMapper.insert(dto, actor);
             else campusIdentityMapper.update(id, dto, actor);
-            if (dto.getUserId() != null
-                    && campusIdentityMapper.syncDepartment(dto.getUserId(), dto.getDeptId(), actor) != 1) {
-                throw new ServiceException("关联账号状态已改变，请刷新后重试");
-            }
             if (id != null && "1".equals(dto.getStatus())) campusIdentityMapper.invalidateToken(id, actor);
         } catch (DuplicateKeyException ex) {
             throw new ServiceException("学工号或关联账号已存在");
@@ -237,7 +236,15 @@ public class CampusIdentityServiceImpl implements CampusIdentityService {
         dto.setPersonNo(cell(row, columns, formatter, "学号或工号"));
         dto.setRealName(cell(row, columns, formatter, "姓名"));
         String type = cell(row, columns, formatter, "人员类型");
-        dto.setPersonType("学生".equals(type) ? "1" : "教职工".equals(type) ? "2" : type);
+        if ("学生".equals(type)) {
+            dto.setPersonType("1");
+        } else if ("教职工".equals(type)) {
+            dto.setPersonType("2");
+        } else if ("维修人员".equals(type)) {
+            dto.setPersonType("3");
+        } else {
+            dto.setPersonType(type);
+        }
         String department = cell(row, columns, formatter, "部门ID");
         dto.setDeptId(department.isEmpty() ? null : Long.valueOf(department));
         String user = cell(row, columns, formatter, "关联用户ID");

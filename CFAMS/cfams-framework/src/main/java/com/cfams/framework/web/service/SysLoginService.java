@@ -39,6 +39,9 @@ public class SysLoginService
     @Autowired
     private TokenService tokenService;
 
+    @Autowired
+    private ClientAccessService clientAccessService;
+
     @Resource
     private AuthenticationManager authenticationManager;
 
@@ -92,8 +95,15 @@ public class SysLoginService
         {
             AuthenticationContextHolder.clearContext();
         }
-        AsyncManager.me().execute(AsyncFactory.recordLogininfor(username, Constants.LOGIN_SUCCESS, MessageUtils.message("user.login.success")));
         LoginUser loginUser = (LoginUser) authentication.getPrincipal();
+        try {
+            clientAccessService.requirePcLogin(loginUser.getUserId());
+        } catch (ServiceException error) {
+            AsyncManager.me().execute(AsyncFactory.recordLogininfor(username, Constants.LOGIN_FAIL, error.getMessage()));
+            throw error;
+        }
+        loginUser.setClientType(com.cfams.common.constant.ClientAccessConstants.PC);
+        AsyncManager.me().execute(AsyncFactory.recordLogininfor(username, Constants.LOGIN_SUCCESS, MessageUtils.message("user.login.success")));
         recordLoginInfo(loginUser.getUserId());
         // 生成token
         return tokenService.createToken(loginUser);

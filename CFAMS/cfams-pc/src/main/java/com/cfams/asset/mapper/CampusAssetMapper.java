@@ -134,13 +134,14 @@ public interface CampusAssetMapper {
     @Select(
             "SELECT user_id FROM sys_user WHERE user_id=#{id} AND status='0' AND del_flag='0' ")
     Long validUser(Long id);
-    /** 普通查询资产当前状态供流程校验；并发写入由后续状态条件更新检查。 */
+    /** 事务内锁定资产行；两端业务按资产、单据顺序串行复核。 */
     @Select(
             "SELECT asset_id AS assetId,asset_code AS assetCode,asset_name AS assetName,category_id AS categoryId, " +
             "dept_id AS deptId,location_id AS locationId,keeper_user_id AS keeperUserId,asset_status AS assetStatus, " +
             "condition_status AS conditionStatus,borrow_enabled AS borrowEnabled,visibility, registered_time AS " +
             "registeredTime,scrapped_time AS scrappedTime,purchase_price AS purchasePrice FROM ca_asset WHERE " +
-            "asset_id=#{id} ")
+            "asset_id=#{id} FOR UPDATE ")
+    @org.apache.ibatis.annotations.Options(flushCache = org.apache.ibatis.annotations.Options.FlushCachePolicy.TRUE, useCache = false)
     AssetStateVO selectAssetForChange(@Param("id") Long id);
     /** 查询资产关键字段并生成履历使用的JSON快照。 */
     String snapshot(@Param("id") Long id);
