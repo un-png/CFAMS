@@ -59,7 +59,7 @@ PC接口包括人员/绑定、类别场所、台账/导入导出、二维码、�
 
 ## 本地运行
 
-1. 使用 MySQL 8 创建空库 cfams，按01至07顺序执行CFAMS/sql中初始化脚本；已有数据库不要重复执行01至03。07只新增维修/盘点任务资格，不自动授予普通角色。原始ry_20260417.sql仅为来源参考。
+1. 使用 MySQL 8 创建空库 cfams，按01至12顺序执行CFAMS/sql中初始化脚本；已有数据库仅执行尚未应用的迁移，不重复执行01至03。12将终端登录与人员业务分离：学生借还报修、教职工另可盘点、维修人员执行维修；角色菜单仅决定小程序登录资格，PC业务菜单权限继续生效。原始ry_20260417.sql仅为来源参考。
 2. 核对 `cfams-admin/src/main/resources/application.yml` 与 `application-druid.yml` 中的MySQL、Redis、上传目录及Token配置；本机使用具体配置，发布前检查真实凭据。
 3. 将 `JAVA_HOME` 指向JDK 21，在后端目录执行 `mvn clean package`，再执行 `java -jar cfams-admin/target/cfams-admin.jar`，端口8081。
 4. 前端目录执行 `npm install`、`npm run dev`，访问 http://127.0.0.1:5173；生产构建 `npm run build:prod`。

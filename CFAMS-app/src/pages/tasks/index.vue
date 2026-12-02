@@ -14,7 +14,7 @@
     <PageState :loading="loading" :error="error" :count="rows.length" empty="目前没有分配任务" hint="新的现场任务将在指派后出现在这里" @retry="refresh" />
     <ListEnd :count="rows.length" :total="total" :loading="loading" @more="load()" />
   </template>
-  <PageState v-else :loading="checking" :error="!session.token ? '请先登录校园账号' : ''" empty="暂未开通现场任务权限" hint="维修和盘点任务由学校管理员授权与分配" @retry="init" />
+  <PageState v-else :loading="checking" :error="!session.token ? '请先登录校园账号' : ''" empty="暂未开通现场任务权限" hint="维修人员处理维修任务，教职工处理盘点任务；具体任务由管理员分配" @retry="init" />
   <AppNavigation active="tasks" />
 </view><AccessState v-else :loading="accessLoading" :error="accessError" @retry="refreshAccess" /></template>
 <script setup>

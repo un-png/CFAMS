@@ -341,7 +341,7 @@
             :remote-method="searchPeople"
             :loading="peopleLoading"
             :multiple-limit="500"
-            placeholder="搜索具有盘点执行权限的人员"
+            placeholder="搜索可登录小程序的教职工"
           >
             <el-option
               v-for="item in people"

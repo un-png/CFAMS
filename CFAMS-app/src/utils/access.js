@@ -4,7 +4,7 @@ export const INVENTORY_EXECUTE = 'campus:inventory:execute'
 export const BUSINESS_PERMISSIONS = [APP_USE, REPAIR_EXECUTE, INVENTORY_EXECUTE]
 export const TASK_PERMISSIONS = [REPAIR_EXECUTE, INVENTORY_EXECUTE]
 
-// App只接受后端返回的明确权限，不使用PC超级管理员通配符。
+// 业务能力由后端按人员名册类型计算；前端消费结果，不从角色或本地身份自行授权。
 export function hasAppPermission(permissions, permission) {
   return Array.isArray(permissions)
     && permissions.includes('campus:app:login')

@@ -3,19 +3,25 @@ import assert from 'node:assert/strict'
 import { APP_USE, REPAIR_EXECUTE, INVENTORY_EXECUTE, hasAppPermission, appNavigation, appHome, personTypeLabel } from '../src/utils/access.js'
 
 const login = 'campus:app:login'
-test('ordinary App role gets assets, messages and profile with no execution entry', () => {
+test('student capabilities get assets, messages and profile with no execution entry', () => {
   const permissions = [login, APP_USE]
   assert.deepEqual(appNavigation(permissions).map(item => item.key), ['assets', 'messages', 'profile'])
   assert.equal(appHome(permissions), '/pages/assets/index')
   assert.equal(hasAppPermission(permissions, REPAIR_EXECUTE), false)
 })
-test('repair-only role starts at tasks and does not get ordinary business', () => {
+test('repairer capabilities start at tasks and do not get ordinary business', () => {
   const permissions = [login, REPAIR_EXECUTE]
   assert.deepEqual(appNavigation(permissions).map(item => item.key), ['tasks', 'messages', 'profile'])
   assert.equal(appHome(permissions), '/pages/tasks/index')
   assert.equal(hasAppPermission(permissions, APP_USE), false)
 })
-test('multiple explicit roles combine capabilities; personnel identity grants none', () => {
+test('staff capabilities provide ordinary business and assigned inventory tasks', () => {
+  const permissions = [login, APP_USE, INVENTORY_EXECUTE]
+  assert.deepEqual(appNavigation(permissions).map(item => item.key), ['assets', 'tasks', 'messages', 'profile'])
+  assert.equal(hasAppPermission(permissions, REPAIR_EXECUTE), false)
+  assert.equal(hasAppPermission(permissions, INVENTORY_EXECUTE), true)
+})
+test('UI only consumes server capabilities; local identity labels cannot grant access', () => {
   const permissions = [login, APP_USE, REPAIR_EXECUTE, INVENTORY_EXECUTE]
   assert.deepEqual(appNavigation(permissions).map(item => item.key), ['assets', 'tasks', 'messages', 'profile'])
   for (const type of ['1', '2', '3']) {

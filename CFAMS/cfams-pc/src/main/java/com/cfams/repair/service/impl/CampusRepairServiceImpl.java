@@ -115,7 +115,7 @@ public class CampusRepairServiceImpl implements CampusRepairService {
         }
         if (accept) {
             campusAccessService.requireUser(repairer);
-            check(campusRepairMapper.qualifiedRepairer(repairer) > 0, "指定人员未获维修执行权限 campus:repair:execute");
+            check(campusRepairMapper.qualifiedRepairer(repairer) > 0, "请选择名册中有效且允许登录小程序的维修人员");
         } else {
             required(opinion);
         }

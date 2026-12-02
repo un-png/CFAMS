@@ -29,15 +29,15 @@ public class AppSecurityChecks {
     private static int transitions;
     private static AppHandoverVO saved;
     private static boolean enabled = true;
-    private static boolean granted = true;
-    private static boolean ordinary = true;
+    private static String personType = "1";
     private static boolean loginAllowed = true;
 
     private static List<String> permissions() {
         List<String> out = new ArrayList<>();
         if (loginAllowed) out.add("campus:app:login");
-        if (ordinary) out.add("campus:app:use");
-        if (granted) out.add("campus:repair:execute");
+        // 故意保留旧菜单授权，验证不能覆盖人员类型。
+        out.add("campus:app:use");
+        out.add("campus:repair:execute");
         return out;
     }
 
@@ -65,6 +65,11 @@ public class AppSecurityChecks {
                 proxy(
                         AppIdentityMapper.class,
                         (m, a) -> {
+                            if (m.equals("profile")) {
+                                var profile = new com.cfams.profile.domain.vo.AppProfileVO();
+                                profile.setPersonType(personType);
+                                return profile;
+                            }
                             if (m.equals("activePermissions"))
                                 return permissions();
                             return enabled ? 1 : 0;
@@ -81,9 +86,9 @@ public class AppSecurityChecks {
         enabled = false;
         reject(session::requireBound, "disabled account with old token");
         enabled = true;
-        granted = false;
-        reject(() -> session.taskPermission("campus:repair:execute"), "revoked task permission");
-        granted = true;
+        personType = "9";
+        reject(() -> session.taskPermission("campus:repair:execute"), "unknown personnel type cannot use legacy task grant");
+        personType = "1";
         AppBorrowVO borrow = new AppBorrowVO();
         borrow.borrowId = 7L;
         borrow.assetId = 3L;
@@ -138,7 +143,7 @@ public class AppSecurityChecks {
         reject(() -> service.handover(7L, request, true), "foreign handover");
         check(writes == 0, "no unauthorized writes");
         borrow.applicantUserId = 20L;
-        ordinary = false;
+        personType = "3";
         reject(() -> service.detail(7L), "own borrow rejected without ordinary permission");
         reject(() -> service.handovers(7L), "handover history rejected without ordinary permission");
         reject(() -> service.handover(7L, request, true), "pickup rejected without ordinary permission");
@@ -147,7 +152,7 @@ public class AppSecurityChecks {
         reject(() -> service.query(new com.cfams.campus.domain.dto.AppQueryDTO()), "borrow list scope requires use");
         reject(() -> service.list(new com.cfams.borrow.domain.dto.AppBorrowQueryDTO()), "direct borrow list requires use");
         check(!session.permissions().contains("campus:app:use"), "ordinary revocation immediately reflected");
-        ordinary = true;
+        personType = "1";
         service.handover(7L, request, true);
         check(
                 writes == 1 && transitions == 0 && "2".equals(borrow.status),
@@ -181,7 +186,7 @@ public class AppSecurityChecks {
         reject(
                 () -> repairService.feedback(1L, "START", null),
                 "reporter cannot execute someone else's assignment");
-        ordinary = false;
+        personType = "3";
         reject(() -> repairService.detail(1L), "reporter requires ordinary permission");
         reject(() -> repairService.records(1L), "reporter records require ordinary permission");
         reject(() -> repairService.report(null), "report creation requires ordinary permission");
@@ -193,11 +198,11 @@ public class AppSecurityChecks {
         check(repairService.detail(1L) == repair, "assigned executor can read without ordinary permission");
         check(repairService.query(new com.cfams.campus.domain.dto.AppQueryDTO(), true)
                 .getRepairerUserId().equals(20L), "task scope always uses current user");
-        granted = false;
+        personType = "9";
         reject(() -> repairService.detail(1L), "executor revoked despite reporter ownership");
-        ordinary = true;
+        personType = "1";
         check(repairService.detail(1L) == repair, "ordinary reporter independent of task permission");
-        granted = true;
+        personType = "1";
         com.cfams.attachment.controller.AppAttachmentController attachment =
                 new com.cfams.attachment.controller.AppAttachmentController();
         inject(

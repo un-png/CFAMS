@@ -24,9 +24,16 @@
         </if>)
         <if test="q.keyword != null and q.keyword != ''">AND (u.nick_name LIKE CONCAT('%',#{q.keyword},'%') OR u.user_name LIKE CONCAT('%',#{q.keyword},'%'))</if>
         <if test="taskPermission != null">
+            AND d.status='0' AND d.del_flag='0'
+            AND EXISTS(SELECT 1 FROM ca_person p WHERE p.user_id=u.user_id AND p.status='0'
+            <choose>
+                <when test="taskPermission == 'campus:repair:execute'">AND p.person_type='3'</when>
+                <when test="taskPermission == 'campus:inventory:execute'">AND p.person_type='2'</when>
+                <otherwise>AND 1=0</otherwise>
+            </choose>)
             AND EXISTS(SELECT 1 FROM sys_user_role ur JOIN sys_role r ON r.role_id=ur.role_id
             JOIN sys_role_menu rm ON rm.role_id=r.role_id JOIN sys_menu m ON m.menu_id=rm.menu_id
-            WHERE ur.user_id=u.user_id AND r.status='0' AND r.del_flag='0' AND m.status='0' AND m.perms=#{taskPermission})
+            WHERE ur.user_id=u.user_id AND r.status='0' AND r.del_flag='0' AND m.status='0' AND m.perms='campus:app:login')
         </if>
         ORDER BY u.user_id LIMIT 200
     </select>

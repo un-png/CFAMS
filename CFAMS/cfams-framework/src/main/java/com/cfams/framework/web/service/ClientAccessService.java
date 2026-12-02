@@ -58,13 +58,11 @@ public class ClientAccessService {
         }
     }
 
-    /** 返回App权限白名单，避免将PC管理权限或全局通配符交给App。 */
+    /** 角色菜单只提供App登录资格，业务能力由App端按有效名册类型计算。 */
     public Set<String> appPermissions(Long userId) {
         Set<String> permissions = new HashSet<>(sysClientAccessMapper.activePermissions(userId));
         Set<String> allowed = new HashSet<>();
         allowed.add(ClientAccessConstants.APP_LOGIN);
-        allowed.add(ClientAccessConstants.REPAIR_EXECUTE);
-        allowed.add(ClientAccessConstants.INVENTORY_EXECUTE);
         permissions.retainAll(allowed);
         return permissions;
     }

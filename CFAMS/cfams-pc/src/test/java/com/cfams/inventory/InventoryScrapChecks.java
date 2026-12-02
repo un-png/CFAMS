@@ -303,7 +303,7 @@ public final class InventoryScrapChecks {
                                 new InventoryPublishDTO.Assignment(2L, 100L),
                                 new InventoryPublishDTO.Assignment(1L, 100L)));
         values.put("qualifiedUser", 0);
-        expect("执行权限", () -> service.publish(1L, request));
+        expect("教职工", () -> service.publish(1L, request));
         values.put("qualifiedUser", 1);
         f.events.clear();
         service.publish(1L, request);

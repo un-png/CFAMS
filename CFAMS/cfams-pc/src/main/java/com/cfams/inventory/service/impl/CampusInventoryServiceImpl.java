@@ -155,12 +155,12 @@ public class CampusInventoryServiceImpl implements CampusInventoryService {
     }
 
     /**
-     * 校验用户有效且具备盘点执行权限。
+     * 校验执行人为有效且允许登录小程序的教职工。
      */
     private void requireExecutor(Long id) {
         campusAccessService.requireUser(id);
         if (campusInventoryMapper.qualifiedUser(id) == 0) {
-            throw new ServiceException("执行人未获得盘点执行权限：" + id);
+            throw new ServiceException("请选择名册中有效且允许登录小程序的教职工：" + id);
         }
     }
 

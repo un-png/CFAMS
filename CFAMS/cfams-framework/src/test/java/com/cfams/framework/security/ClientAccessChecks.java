@@ -54,7 +54,7 @@ public class ClientAccessChecks {
         denied(() -> service.checkSession(login(20L, "OTHER"), "/getInfo"), 403);
         denied(() -> service.checkSession(login(20L, null), "/getInfo"), 401);
         grants = Arrays.asList(ClientAccessConstants.APP_LOGIN, ClientAccessConstants.REPAIR_EXECUTE);
-        check(service.appPermissions(20L).contains(ClientAccessConstants.REPAIR_EXECUTE), "Repair permission lost");
+        check(!service.appPermissions(20L).contains(ClientAccessConstants.REPAIR_EXECUTE), "Legacy role grant must not determine App business");
         denied(() -> service.requirePcLogin(20L), 403);
         grants = Arrays.asList(ClientAccessConstants.PC_LOGIN, "campus:assets:list");
         LoginUser pc = login(20L, "PC");

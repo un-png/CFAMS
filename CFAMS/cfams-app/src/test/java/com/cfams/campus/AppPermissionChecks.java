@@ -71,7 +71,7 @@ public class AppPermissionChecks {
         inject(session, "clientAccessService", access);
         inject(session, "appid", "checks");
         AppProfileVO profile = new AppProfileVO();
-        profile.setPersonType("3");
+        profile.setPersonType("9");
         AppIdentityMapper identity = proxy(AppIdentityMapper.class, (m, a) -> {
             check(PageHelper.getLocalPage() == null, "identity SQL must precede pagination");
             return switch (m) {
@@ -81,6 +81,24 @@ public class AppPermissionChecks {
             };
         });
         inject(session, "identity", identity);
+        grants.addAll(List.of("campus:app:use", "campus:repair:execute", "campus:inventory:execute"));
+        check(session.permissions().equals(Set.of("campus:app:login")),
+                "legacy business menus cannot grant unknown identity capabilities");
+        profile.setPersonType("1");
+        check(session.permissions().equals(Set.of("campus:app:login", "campus:app:use")),
+                "student cannot gain task execution from legacy menus");
+        profile.setPersonType("2");
+        check(session.permissions().equals(Set.of("campus:app:login", "campus:app:use", "campus:inventory:execute")),
+                "staff gets ordinary and inventory capabilities only");
+        profile.setPersonType("3");
+        check(session.permissions().equals(Set.of("campus:app:login", "campus:repair:execute")),
+                "repairer gets repair capability only");
+        grants.removeAll(List.of("campus:app:use", "campus:repair:execute", "campus:inventory:execute"));
+        check(session.permissions().contains("campus:repair:execute"),
+                "repairer does not need a business menu grant");
+        profile.setPersonType(null);
+        check(session.permissions().equals(Set.of("campus:app:login")), "missing type grants no business");
+        profile.setPersonType("9");
         AppInventoryTaskVO task = new AppInventoryTaskVO();
         task.taskId = 8L;
         task.publishTime = LocalDateTime.now();
@@ -92,13 +110,13 @@ public class AppPermissionChecks {
                     PageHelper.clearPage();
                     yield List.of();
                 }
-                case "visible" -> grants.contains("campus:app:use")
-                        || (assigned && (grants.contains("campus:repair:execute")
-                        || (published && grants.contains("campus:inventory:execute")))) ? 1 : 0;
+                case "visible" -> session.permissions().contains("campus:app:use")
+                        || (assigned && (session.permissions().contains("campus:repair:execute")
+                        || (published && session.permissions().contains("campus:inventory:execute")))) ? 1 : 0;
                 case "tasks" -> assigned && published ? List.of(task) : List.of();
                 case "assigned" -> assigned ? 1 : 0;
                 case "borrowCount" -> {
-                    check(grants.contains("campus:app:use"), "no ordinary count query without permission");
+                    check(session.permissions().contains("campus:app:use"), "no ordinary count query without permission");
                     yield 4L;
                 }
                 case "unreadCount" -> 2L;
@@ -119,23 +137,21 @@ public class AppPermissionChecks {
         inject(profiles, "session", session);
         inject(profiles, "mapper", identity);
         inject(profiles, "query", query);
-        check(profiles.profile().getPersonType().equals("3"), "person type retained for display");
+        check(profiles.profile().getPersonType().equals("9"), "person type retained for display");
         check(profiles.todos().getBorrowCount() == 0, "login-only account has no borrow count");
         check(profiles.todos().getUnreadCount() == 2, "login-only account retains messages");
         reject(assets::options, "login alone does not grant business options");
         reject(() -> assets.list(new AppQueryDTO(), 99L), "login alone does not grant ordinary list");
         reject(() -> assets.detail(3L), "login alone cannot read public asset");
-        grants.add("campus:app:use");
+        profile.setPersonType("1");
         assets.list(new AppQueryDTO(), 99L);
         check(profiles.profile().getPermissions().contains("campus:app:use"),
-                "type 3 with ordinary role gets ordinary capability");
-        check(profiles.todos().getBorrowCount() == 4, "ordinary role enables borrow count");
-        check(assets.options() != null, "ordinary role enables options");
-        grants.remove("campus:app:use");
-        grants.add("campus:repair:execute");
-        profile.setPersonType("1");
+                "student identity gets ordinary capability without business role");
+        check(profiles.todos().getBorrowCount() == 4, "student identity enables borrow count");
+        check(assets.options() != null, "student identity enables options");
+        profile.setPersonType("3");
         check(profiles.profile().getPermissions().contains("campus:repair:execute"),
-                "student with executor role gets task capability");
+                "repairer identity gets task capability without business role");
         check(assets.scan(asset.qrToken).getAssetId().equals(3L), "assigned executor can scan task asset");
         assigned = false;
         reject(() -> assets.detail(3L), "executor cannot read unassigned public asset");
@@ -181,9 +197,9 @@ public class AppPermissionChecks {
         reject(() -> attachments.list("REPAIR", 7L), "reporter attachment requires ordinary permission");
         reject(() -> attachments.url(1L), "signed URL requires current business permission");
         reject(() -> attachments.list("REPAIR_RECORD", 1L), "record attachment requires current permission");
-        grants.remove("campus:repair:execute");
+        profile.setPersonType("9");
         reject(() -> attachments.list("ASSET", 3L), "revoked task cannot read asset attachment");
-        grants.add("campus:inventory:execute");
+        profile.setPersonType("2");
         check(attachments.list("INVENTORY_ITEM", 9L).isEmpty(), "assigned inventory attachment readable");
         check(assets.detail(3L).getAssetId().equals(3L), "inventory executor can read assigned asset");
         published = false;
@@ -192,7 +208,7 @@ public class AppPermissionChecks {
         item.assignedUserId = 21L;
         reject(() -> attachments.list("INVENTORY_ITEM", 9L), "foreign inventory attachment denied");
         item.assignedUserId = 20L;
-        grants.remove("campus:inventory:execute");
+        profile.setPersonType("9");
         reject(() -> attachments.list("INVENTORY_ITEM", 9L), "inventory permission revocation is immediate");
         com.cfams.profile.controller.AppProfileController profileController =
                 new com.cfams.profile.controller.AppProfileController();
@@ -201,21 +217,21 @@ public class AppPermissionChecks {
         int[] reminderCalls = {0};
         inject(profileController, "borrows", proxy(com.cfams.borrow.service.AppBorrowService.class,
                 (m, a) -> {
-                    check(grants.contains("campus:app:use"), "controller reminder requires ordinary permission");
+                    check(session.permissions().contains("campus:app:use"), "controller reminder requires ordinary permission");
                     reminderCalls[0]++;
                     return null;
                 }));
         check(profileController.todos().get("data") != null && reminderCalls[0] == 0,
                 "login-only todos skips borrow reminder");
-        grants.add("campus:repair:execute");
+        profile.setPersonType("3");
         check(profileController.todos().get("data") != null && reminderCalls[0] == 0,
                 "repair-only todos skips borrow reminder");
-        grants.add("campus:app:use");
+        profile.setPersonType("1");
         profileController.todos();
         check(reminderCalls[0] == 1, "ordinary todos retains borrow reminder");
-        grants.remove("campus:app:use");
+        profile.setPersonType("9");
         profileController.todos();
-        check(reminderCalls[0] == 1, "revoked ordinary permission stops reminder immediately");
+        check(reminderCalls[0] == 1, "changed personnel type stops reminder immediately");
         enabled = false;
         reject(profiles::profile, "disabled account cannot read profile");
         PageHelper.clearPage();

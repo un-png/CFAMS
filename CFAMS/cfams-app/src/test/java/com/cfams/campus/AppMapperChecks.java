@@ -64,10 +64,10 @@ public class AppMapperChecks {
             Object parsed = Class.forName("net.sf.jsqlparser.parser.CCJSqlParserUtil")
                     .getMethod("parse", String.class).invoke(null, sql);
             check(parsed != null, "Asset visibility SQL must parse");
-            check(sql.contains("m.perms='campus:app:use'"), "Ordinary asset scope requires role grant");
-            check(sql.contains("r.repairer_user_id=") && sql.contains("m.perms='campus:repair:execute'"),
+            check(sql.contains("p.person_type IN ('1','2')"), "Ordinary asset scope requires student or staff identity");
+            check(sql.contains("r.repairer_user_id=") && sql.contains("p.person_type='3'"),
                     "Repair asset scope requires permission and assignment");
-            check(sql.contains("i.assigned_user_id=") && sql.contains("m.perms='campus:inventory:execute'")
+            check(sql.contains("i.assigned_user_id=") && sql.contains("p.person_type='2'")
                     && sql.contains("t.publish_time IS NOT NULL"),
                     "Inventory asset scope requires permission, assignment and published task");
         }

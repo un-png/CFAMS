@@ -291,6 +291,7 @@
               :value="dict.value"
             />
           </el-select>
+          <span class="form-tip">小程序按人员类型开放业务：学生借还与报修，教职工另可盘点，维修人员处理派工任务。登录资格在角色的终端访问权限中配置。</span>
         </el-form-item>
         <el-form-item
           label="所属部门"

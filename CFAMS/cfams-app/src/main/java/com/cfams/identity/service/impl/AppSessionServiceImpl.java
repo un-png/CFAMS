@@ -4,6 +4,7 @@ import com.cfams.common.exception.ServiceException;
 import com.cfams.common.utils.SecurityUtils;
 import com.cfams.identity.mapper.AppIdentityMapper;
 import com.cfams.identity.service.AppSessionService;
+import com.cfams.profile.domain.vo.AppProfileVO;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -35,17 +36,22 @@ public class AppSessionServiceImpl implements AppSessionService {
 
     /** 执行taskPermission操作并遵守本人或任务归属约束。 */
     public void taskPermission(String permission) {
-        Long id = requireBound();
-        if (!identity.activePermissions(id).contains(permission))
-            throw new ServiceException("业务权限未授予或已撤销", 403);
+        if (!permissions().contains(permission))
+            throw new ServiceException("当前人员类型不能执行此业务，请联系管理员核对人员名册", 403);
     }
 
     /** 执行permissions操作并遵守本人或任务归属约束。 */
     public Set<String> permissions() {
         Long id = requireBound();
         Set<String> permissions = new HashSet<>(clientAccessService.appPermissions(id));
-        if (identity.activePermissions(id).contains("campus:app:use"))
+        AppProfileVO profile = identity.profile(id);
+        String type = profile == null ? null : profile.getPersonType();
+        if ("1".equals(type) || "2".equals(type))
             permissions.add("campus:app:use");
+        if ("2".equals(type))
+            permissions.add("campus:inventory:execute");
+        if ("3".equals(type))
+            permissions.add("campus:repair:execute");
         return permissions;
     }
 
